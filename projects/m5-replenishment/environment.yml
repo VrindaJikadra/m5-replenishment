@@ -1,0 +1,23 @@
+# Conda environment for the M5 replenishment project
+# Create:   conda env create -f environment.yml
+# Activate: conda activate m5
+# Lock:     conda env export --no-builds > environment.lock.yml
+name: m5
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - pandas
+  - pyarrow
+  - scikit-learn
+  - lightgbm            # conda-forge ships OpenMP, so no brew libomp issue on Apple Silicon
+  - statsforecast
+  - plotly
+  - streamlit
+  - snowflake-connector-python
+  - kaggle
+  - jupyterlab
+  - pip
+  - pip:
+      - dbt-snowflake   # dbt Labs distributes dbt via pip; installed inside the conda env
+      - duckdb
