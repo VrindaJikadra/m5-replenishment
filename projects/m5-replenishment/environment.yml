@@ -20,4 +20,5 @@ dependencies:
   - pip
   - pip:
       - dbt-snowflake   # dbt Labs distributes dbt via pip; installed inside the conda env
+      - dbt-duckdb      # local fallback warehouse (works after the Snowflake trial ends)
       - duckdb

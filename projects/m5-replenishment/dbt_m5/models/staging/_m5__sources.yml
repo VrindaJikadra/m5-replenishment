@@ -1,0 +1,33 @@
+version: 2
+
+sources:
+  - name: m5_raw
+    description: >
+      M5 Forecasting (Walmart) raw tables, loaded by ingest/02_load_snowflake.py
+      (Snowflake) or ingest/01_build_local_duckdb.py (DuckDB). Untouched apart from
+      the wide-to-long unpivot of sales.
+    database: "{{ target.database }}"
+    schema: raw
+    tables:
+      - name: sales_long
+        description: Daily unit sales, one row per item-store-day.
+        columns:
+          - name: id
+            data_tests: [not_null]
+          - name: d
+            data_tests: [not_null]
+          - name: sales
+            data_tests: [not_null]
+
+      - name: calendar
+        description: One row per date, including 28 future days beyond the sales history.
+        columns:
+          - name: d
+            data_tests: [unique, not_null]
+
+      - name: sell_prices
+        description: Weekly sell price per store-item (Walmart week wm_yr_wk).
+        data_tests:
+          - dbt_utils.unique_combination_of_columns:
+              arguments:
+                combination_of_columns: [store_id, item_id, wm_yr_wk]

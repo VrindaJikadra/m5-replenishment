@@ -1,0 +1,9 @@
+version: 2
+
+models:
+  - name: int_prices_weekly
+    description: Weekly prices with week start/end dates and a consecutive week sequence.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [store_id, item_id, wm_yr_wk]

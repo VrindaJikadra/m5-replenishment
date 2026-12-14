@@ -1,0 +1,59 @@
+version: 2
+
+models:
+  - name: stg_m5__sales
+    description: Daily unit sales, renamed and typed. Grain = series_id x day_key.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [series_id, day_key]
+    columns:
+      - name: series_id
+        data_tests: [not_null]
+      - name: day_index
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 1
+                max_value: "{{ var('expected_days_per_series') }}"
+      - name: units_sold
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+
+  - name: stg_m5__calendar
+    description: Calendar with events and SNAP flags. Grain = date_day.
+    columns:
+      - name: date_day
+        data_tests: [unique, not_null]
+      - name: day_key
+        data_tests: [unique, not_null]
+      - name: snap_ca
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+      - name: snap_tx
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+      - name: snap_wi
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+
+  - name: stg_m5__sell_prices
+    description: Weekly sell price. Grain = store_id x item_id x wm_yr_wk.
+    columns:
+      - name: sell_price
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                inclusive: false

@@ -1,0 +1,142 @@
+version: 2
+
+models:
+  # ------------------------------------------------------------------ dimensions
+  - name: dim_date
+    description: Calendar dimension. Grain = date_day. Includes 28 future days with no sales history.
+    columns:
+      - name: date_day
+        data_tests: [unique, not_null]
+      - name: decision_week_start
+        description: Monday of the Mon-Sun ordering week.
+        data_tests: [not_null]
+      - name: is_event_day
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+
+  - name: dim_store
+    description: Store dimension. Grain = store_id.
+    columns:
+      - name: store_id
+        data_tests: [unique, not_null]
+      - name: state_id
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['CA', 'TX', 'WI']
+
+  - name: dim_item
+    description: Item (product) dimension. Grain = item_id.
+    columns:
+      - name: item_id
+        data_tests: [unique, not_null]
+      - name: dept_id
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['FOODS_1', 'FOODS_2', 'FOODS_3', 'HOBBIES_1', 'HOBBIES_2', 'HOUSEHOLD_1', 'HOUSEHOLD_2']
+
+  - name: dim_item_store_price_history
+    description: >
+      Price history with validity dates (SCD type 2 pattern). Grain = store_id x item_id x
+      price period. A new period starts on a price change or a missing week.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [store_id, item_id, period_number]
+    columns:
+      - name: price_period_key
+        data_tests: [unique, not_null]
+      - name: valid_from_date
+        data_tests: [not_null]
+      - name: valid_to_date
+        data_tests: [not_null]
+
+  # ------------------------------------------------------------------ fact
+  - name: fct_sales_daily
+    description: Daily sales fact. Grain = item_id x store_id x date_day.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [item_id, store_id, date_day]
+      - dbt_utils.equal_rowcount:
+          arguments:
+            compare_model: source('m5_raw', 'sales_long')
+    columns:
+      - name: item_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_item')
+                field: item_id
+      - name: store_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_store')
+                field: store_id
+      - name: date_day
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_day
+      - name: units_sold
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: is_listed
+        description: 1 if the item had a sell price that week, else 0.
+
+  # ------------------------------------------------------------------ modelling
+  - name: mart_weekly_demand
+    description: >
+      Modelling table for Phases 4-6. Grain = item_id x store_id x decision_week_start,
+      modelling department only, complete Mon-Sun weeks only. units_week is the target;
+      all other columns are known at order time (charter decision 4).
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [item_id, store_id, decision_week_start]
+    columns:
+      - name: units_week
+        description: TARGET. Units sold Monday-Sunday.
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: days_observed
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [7]
+      - name: days_listed
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                max_value: 7
+
+unit_tests:
+  - name: price_history_merges_unchanged_weeks_and_splits_on_change_or_gap
+    description: >
+      Weeks 1-2 same price -> one period. Week 3 new price -> new period.
+      Week 5 same price as week 3 but week 4 missing -> new period.
+    model: dim_item_store_price_history
+    given:
+      - input: ref('int_prices_weekly')
+        rows:
+          - {store_id: CA_1, item_id: A, wm_yr_wk: 11101, week_seq: 1, week_start_date: 2011-01-29, week_end_date: 2011-02-04, sell_price: 1.00}
+          - {store_id: CA_1, item_id: A, wm_yr_wk: 11102, week_seq: 2, week_start_date: 2011-02-05, week_end_date: 2011-02-11, sell_price: 1.00}
+          - {store_id: CA_1, item_id: A, wm_yr_wk: 11103, week_seq: 3, week_start_date: 2011-02-12, week_end_date: 2011-02-18, sell_price: 1.50}
+          - {store_id: CA_1, item_id: A, wm_yr_wk: 11105, week_seq: 5, week_start_date: 2011-02-26, week_end_date: 2011-03-04, sell_price: 1.50}
+    expect:
+      rows:
+        - {period_number: 1, sell_price: 1.00, valid_from_date: 2011-01-29, valid_to_date: 2011-02-11, weeks_in_period: 2}
+        - {period_number: 2, sell_price: 1.50, valid_from_date: 2011-02-12, valid_to_date: 2011-02-18, weeks_in_period: 1}
+        - {period_number: 3, sell_price: 1.50, valid_from_date: 2011-02-26, valid_to_date: 2011-03-04, weeks_in_period: 1}

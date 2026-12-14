@@ -7,7 +7,7 @@ dbt_m5:
       type: snowflake
       account: <orgname-accountname>          # Snowsight: bottom-left account menu > View account details > Account identifier
       user: DBT_M5_SVC
-      private_key_path: <full path to rsa_key.p8>   # e.g. /Users/vrinda/.snowflake_keys/rsa_key.p8
+      private_key_path: /Users/vrindajikadra/.snowflake_keys/rsa_key.p8   # e.g. /Users/vrinda/.snowflake_keys/rsa_key.p8
       role: M5_DEVELOPER
       warehouse: WH_M5_XS
       database: M5
