@@ -18,8 +18,8 @@ from modelling.folds import describe_folds, make_folds, split
 from modelling.metrics import qcol, summarise
 
 
-def run_backtest(df: pd.DataFrame, models, quantiles=QUANTILES) -> pd.DataFrame:
-    folds = make_folds()
+def run_backtest(df: pd.DataFrame, models, quantiles=QUANTILES, folds=None) -> pd.DataFrame:
+    folds = make_folds() if folds is None else folds
     out = []
     for fold in folds:
         train, test = split(df, fold)
