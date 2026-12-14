@@ -27,3 +27,4 @@ Each week, how many units of each perishable food item should each store order t
 | 2026-12-14 | Charter locked | — |
 | 2026-12-14 | Evaluation set = item-store-weeks listed all 7 days with at least 4 prior fully listed weeks | Can't order an unlisted item; a forecast needs some history. Same rule for every model |
 | 2026-12-14 | Models are retrained once per fold (every 4 weeks) and forecast 1 week ahead each Sunday using sales up to that Sunday | Mirrors a monthly retrain and weekly ordering |
+| 2026-12-14 | LightGBM trains on the most recent 104 weeks before each fold, fixed tree count, no early stopping | Runtime on a laptop; recent behaviour is most relevant; early stopping on test weeks would leak |
