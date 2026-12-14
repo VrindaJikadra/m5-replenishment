@@ -2,13 +2,13 @@
 
 Run from the repo root:
   python -m modelling.phase6            validation folds only (safe to re-run)
-  python -m modelling.phase6 --final    ALSO scores the sealed test weeks, ONCE
+  python -m modelling.phase6 --final    ALSO scores the holdout weeks (2015-11-09 to 2015-12-06), ONCE
 
 Outputs (docs/results/, committed):
   phase6_policies.csv       cost, fill rate, waste per ordering policy (validation)
   phase6_tradeoff.csv       service level vs cost curve (for the Phase 7 app)
   phase6_sensitivity.csv    savings under different cost assumptions
-  phase6_sealed_test.csv    final one-time result (only with --final)
+  phase6_holdout.csv        one-time holdout result (only with --final)
 """
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ from datetime import datetime
 import numpy as np
 import pandas as pd
 
-from modelling.config import BACKTEST_DIR, QUANTILES, RESULTS_DIR, SEALED_TEST_START, WEEKS_PER_FOLD
+from modelling.config import BACKTEST_DIR, HOLDOUT_WEEKS, QUANTILES, RESULTS_DIR
 from modelling.data import load_weekly_demand
 from modelling.decision import (BASE_COSTS, CostAssumptions, best_multiplier, evaluate_orders,
                                 quantile_at, to_order)
@@ -30,8 +30,8 @@ CURRENT = "Current rule: order last week's sales"
 
 
 # ------------------------------------------------------------------ helpers
-def attach_prices(preds: pd.DataFrame, include_sealed_test: bool = False) -> pd.DataFrame:
-    info = load_weekly_demand(include_sealed_test)[KEYS + ["store_id", "avg_sell_price"]]
+def attach_prices(preds: pd.DataFrame) -> pd.DataFrame:
+    info = load_weekly_demand()[KEYS + ["store_id", "avg_sell_price"]]
     out = preds.merge(info, on=KEYS, how="left", validate="many_to_one")
     assert out["avg_sell_price"].notna().all(), "missing prices for scored weeks"
     return out
@@ -108,11 +108,11 @@ def sensitivity(m) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-# ------------------------------------------------------------------ sealed test
-def run_sealed_test(costs: CostAssumptions, naive_k: float, force: bool) -> None:
-    out_path = RESULTS_DIR / "phase6_sealed_test.csv"
+# ------------------------------------------------------------------ holdout
+def run_holdout(costs: CostAssumptions, naive_k: float, force: bool) -> None:
+    out_path = RESULTS_DIR / "phase6_holdout.csv"
     if out_path.exists() and not force:
-        print(f"\nSealed test already scored on {datetime.fromtimestamp(out_path.stat().st_mtime):%Y-%m-%d %H:%M}."
+        print(f"\nHoldout already scored on {datetime.fromtimestamp(out_path.stat().st_mtime):%Y-%m-%d %H:%M}."
               " It is scored once. Showing the saved result:")
         print(pd.read_csv(out_path, index_col=0).round(3).to_string())
         return
@@ -120,22 +120,24 @@ def run_sealed_test(costs: CostAssumptions, naive_k: float, force: bool) -> None
     from modelling.backtest import run_backtest
     from modelling.baselines import NaiveLastWeek, PoissonMovingAverage
     from modelling.features import add_empirical_quantiles, add_history_features
-    from modelling.folds import Fold
+    from modelling.folds import holdout_fold
     from modelling.lgbm_models import LGBMNegBinomial, LGBMQuantile, set_categories
 
-    print("\nSCORING THE SEALED TEST (once). Policy and assumptions are frozen from validation.")
+    fold = holdout_fold()
+    first, last = fold.test_weeks[0], fold.test_weeks[-1]
+    print(f"\nSCORING THE HOLDOUT (once): {first.date()} to {(last + pd.Timedelta(days=6)).date()}.")
+    print("Base case, policy and the current rule's multiplier are frozen from validation.")
     print(f"Pre-registered primary policy: {PROPOSED}. Tweedie-NB reported as secondary.")
-    df = load_weekly_demand(include_sealed_test=True)
+
+    # Hard cut-off: every week after the holdout is removed before features are built.
+    df = load_weekly_demand(last_week=last)
     df = set_categories(add_empirical_quantiles(add_history_features(df), QUANTILES, 13))
-    fold = Fold(number=0, test_weeks=tuple(SEALED_TEST_START + pd.Timedelta(weeks=k)
-                                           for k in range(WEEKS_PER_FOLD)))
     models = [NaiveLastWeek(), PoissonMovingAverage(4), LGBMQuantile(), LGBMNegBinomial()]
-    preds = run_backtest(df, models, folds=[fold])
-    preds = attach_prices(preds, include_sealed_test=True)
+    preds = attach_prices(run_backtest(df, models, folds=[fold]))
     m = by_model(preds)
-    table = policy_table(m, costs, naive_k, preds["store_id"].nunique(), WEEKS_PER_FOLD)
+    table = policy_table(m, costs, naive_k, preds["store_id"].nunique(), HOLDOUT_WEEKS)
     table.to_csv(out_path)
-    show(table, "Sealed test (4 weeks, 2016-05-23 to 2016-06-19)")
+    show(table, f"Holdout ({HOLDOUT_WEEKS} weeks, {first.date()} to {(last + pd.Timedelta(days=6)).date()})")
 
 
 def show(table: pd.DataFrame, title: str) -> None:
@@ -154,8 +156,8 @@ def show(table: pd.DataFrame, title: str) -> None:
 # ------------------------------------------------------------------ main
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--final", action="store_true", help="also score the sealed test weeks (once)")
-    parser.add_argument("--force", action="store_true", help="re-score the sealed test (not recommended)")
+    parser.add_argument("--final", action="store_true", help="also score the holdout weeks (once)")
+    parser.add_argument("--force", action="store_true", help="re-score the holdout (not recommended)")
     args = parser.parse_args()
 
     costs = BASE_COSTS
@@ -193,9 +195,9 @@ def main() -> None:
           .to_string(index=False))
 
     if args.final:
-        run_sealed_test(costs, naive_k, args.force)
+        run_holdout(costs, naive_k, args.force)
     else:
-        print("\nSealed test NOT scored. When the policy is final, run: python -m modelling.phase6 --final")
+        print("\nHoldout NOT scored. When the policy is final, run: python -m modelling.phase6 --final")
 
 
 if __name__ == "__main__":

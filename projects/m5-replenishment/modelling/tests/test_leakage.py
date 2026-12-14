@@ -7,9 +7,9 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from modelling.config import N_FOLDS, QUANTILES, SEALED_TEST_START, WEEKS_PER_FOLD
+from modelling.config import HOLDOUT_WEEKS, N_FOLDS, QUANTILES, VALIDATION_END, WEEKS_PER_FOLD
 from modelling.features import add_empirical_quantiles, add_history_features
-from modelling.folds import make_folds, split
+from modelling.folds import holdout_fold, make_folds, split
 
 
 @pytest.fixture
@@ -53,13 +53,13 @@ def test_changing_future_sales_does_not_change_past_features(panel):
     pd.testing.assert_frame_equal(before[known_at_cutoff], after[known_at_cutoff])
 
 
-def test_folds_are_ordered_non_overlapping_and_before_sealed_test():
+def test_folds_are_ordered_non_overlapping_and_end_with_the_data():
     folds = make_folds()
     assert len(folds) == N_FOLDS
     all_weeks = [w for f in folds for w in f.test_weeks]
     assert len(all_weeks) == len(set(all_weeks)) == N_FOLDS * WEEKS_PER_FOLD
     assert all(w.dayofweek == 0 for w in all_weeks), "decision weeks must start on Monday"
-    assert max(all_weeks) < SEALED_TEST_START
+    assert max(all_weeks) < VALIDATION_END
     assert all_weeks == sorted(all_weeks)
 
 
@@ -68,3 +68,13 @@ def test_split_never_trains_on_test_weeks(panel):
         train, test = split(panel, fold)
         assert train["decision_week_start"].max() < test["decision_week_start"].min()
         assert set(test["decision_week_start"]) <= set(fold.test_weeks)
+
+
+def test_holdout_is_unscored_window_just_before_validation():
+    hold = holdout_fold()
+    folds = make_folds()
+    fold_weeks = {w for f in folds for w in f.test_weeks}
+    assert len(hold.test_weeks) == HOLDOUT_WEEKS
+    assert not set(hold.test_weeks) & fold_weeks, "holdout overlaps a validation fold"
+    assert hold.test_weeks[-1] + pd.Timedelta(weeks=1) == folds[0].first_test_week
+    assert all(w.dayofweek == 0 for w in hold.test_weeks)

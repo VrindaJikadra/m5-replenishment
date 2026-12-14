@@ -8,7 +8,7 @@ macro-paths: ["macros"]
 clean-targets: ["target", "dbt_packages"]
 
 vars:
-  # M5 evaluation file: d_1 (2011-01-29) .. d_1941 (2016-06-19)
+  # M5 evaluation file: d_1 (2011-01-29) .. d_1941 (2016-05-22). The calendar runs to 2016-06-19.
   expected_days_per_series: 1941
   # Charter decision 1: modelling scope
   modelling_dept_id: 'FOODS_3'

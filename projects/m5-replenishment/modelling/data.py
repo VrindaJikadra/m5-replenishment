@@ -1,15 +1,16 @@
 """Load the weekly modelling table from the local DuckDB warehouse.
 
-The sealed test weeks are removed HERE, at load time, unless a caller explicitly
-asks for them. Nothing downstream can leak what it never receives.
+`last_week` cuts the data off HERE, at load time. The holdout run uses it so that
+nothing after the holdout period can reach any later step: nothing downstream can
+leak what it never receives.
 """
 import duckdb
 import pandas as pd
 
-from modelling.config import DUCKDB_PATH, MART_TABLE, SEALED_TEST_START
+from modelling.config import DUCKDB_PATH, MART_TABLE
 
 
-def load_weekly_demand(include_sealed_test: bool = False) -> pd.DataFrame:
+def load_weekly_demand(last_week: pd.Timestamp | None = None) -> pd.DataFrame:
     if not DUCKDB_PATH.exists():
         raise FileNotFoundError(f"{DUCKDB_PATH} not found. Run Phase 2 and `dbt build --target duckdb`.")
     con = duckdb.connect(str(DUCKDB_PATH), read_only=True)
@@ -35,9 +36,9 @@ def load_weekly_demand(include_sealed_test: bool = False) -> pd.DataFrame:
     df = df.sort_values(["series_id", "decision_week_start"]).reset_index(drop=True)
     _assert_weeks_are_contiguous(df)
 
-    if not include_sealed_test:
-        df = df[df["decision_week_start"] < SEALED_TEST_START].reset_index(drop=True)
-        assert df["decision_week_start"].max() < SEALED_TEST_START
+    if last_week is not None:
+        df = df[df["decision_week_start"] <= last_week].reset_index(drop=True)
+        assert df["decision_week_start"].max() <= last_week
     return df
 
 
