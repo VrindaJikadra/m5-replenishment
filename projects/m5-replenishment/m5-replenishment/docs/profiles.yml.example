@@ -1,0 +1,16 @@
+# Copy this to ~/.dbt/profiles.yml (NOT into the repo) and fill in the <...> parts.
+# Windows: C:\Users\<you>\.dbt\profiles.yml
+dbt_m5:
+  target: dev
+  outputs:
+    dev:
+      type: snowflake
+      account: <orgname-accountname>          # Snowsight: bottom-left account menu > View account details > Account identifier
+      user: DBT_M5_SVC
+      private_key_path: <full path to rsa_key.p8>   # e.g. /Users/vrinda/.snowflake_keys/rsa_key.p8
+      role: M5_DEVELOPER
+      warehouse: WH_M5_XS
+      database: M5
+      schema: DEV
+      threads: 4
+      client_session_keep_alive: false

@@ -1,0 +1,27 @@
+# Project Charter — M5 Grocery Replenishment
+
+**Status:** Locked 14 Dec 2026. Changes require a dated entry in the change log below.
+
+## Business question
+Each week, how many units of each perishable food item should each store order to minimise the combined cost of stockouts and waste?
+
+## Decisions
+
+| # | Decision | Locked choice |
+|---|---|---|
+| 1 | Scope | All of M5 loaded to Snowflake; modelling on `FOODS_3` across all 10 stores (~8,230 item-store series) |
+| 2 | Decision cadence | Weekly periodic review. Order at Sunday close, delivered Monday, covers Mon–Sun. Target = 7-day demand total per item-store. Perishable: unsold stock written off, no carry-over (single-period newsvendor) |
+| 3 | Costs | Unit cost = 70% of sell price (30% gross margin). Cu = lost margin + goodwill penalty. Co = unit cost − salvage (salvage = 0). Order quantity = forecast quantile at critical ratio Cu / (Cu + Co). Sensitivity-tested in Phase 6 |
+| 4 | Information available at decision time | ALLOWED: sales up to and including order day; calendar, events, SNAP days; retailer's planned sell prices. FORBIDDEN: any statistic computed using data after the order day (scaling, target encoding, global means) |
+| 5 | Validation | Rolling-origin walk-forward: 6 folds × 4 weekly decisions, ending 2016-05-22. Final 4 weeks (to 2016-06-19) = sealed test set, scored once at the end |
+| 6 | Success metrics | Forecast: pinball loss, prediction-interval coverage. Business: expected total cost (overage + underage) and fill rate vs "order last week's sales" baseline |
+
+## Assumptions to state in the final write-up
+- M5 is US Walmart data used as an open benchmark; framed as an Australian grocer engagement.
+- Observed sales are used as a proxy for demand (censored by stockouts). Acknowledge as a limitation.
+- Cost percentages are assumptions, not Walmart figures.
+
+## Change log
+| Date | Change | Reason |
+|---|---|---|
+| 2026-12-14 | Charter locked | — |
