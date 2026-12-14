@@ -1,0 +1,5 @@
+# Used by Streamlit Community Cloud to run the public demo (it installs with pip on its servers).
+# Locally, use the conda environment in environment.yml instead.
+streamlit>=1.50
+pandas>=2.0
+plotly>=5.20

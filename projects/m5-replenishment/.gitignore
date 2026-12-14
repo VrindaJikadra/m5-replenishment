@@ -8,6 +8,7 @@ data/*.duckdb.wal
 data/backtests/
 *.csv
 !docs/results/*.csv
+!docs/app_data/*.csv
 *.zip
 
 # Secrets: never commit
