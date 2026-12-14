@@ -25,3 +25,5 @@ Each week, how many units of each perishable food item should each store order t
 | Date | Change | Reason |
 |---|---|---|
 | 2026-12-14 | Charter locked | — |
+| 2026-12-14 | Evaluation set = item-store-weeks listed all 7 days with at least 4 prior fully listed weeks | Can't order an unlisted item; a forecast needs some history. Same rule for every model |
+| 2026-12-14 | Models are retrained once per fold (every 4 weeks) and forecast 1 week ahead each Sunday using sales up to that Sunday | Mirrors a monthly retrain and weekly ordering |

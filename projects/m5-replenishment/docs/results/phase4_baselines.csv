@@ -1,0 +1,4 @@
+model,rows,mean_weekly_units,pinball,scaled_pinball,mae_median,bias_median,coverage_80,coverage_90
+poisson_ma4,197438.0,15.6724,2.0756,0.1324,5.253,-0.5399,0.6791,0.7606
+empirical_q13,197438.0,15.6724,2.2419,0.1431,6.2751,-1.4536,0.699,0.793
+naive_last_week,197438.0,15.6724,2.7348,0.1745,5.456,-0.1477,0.1899,0.1899

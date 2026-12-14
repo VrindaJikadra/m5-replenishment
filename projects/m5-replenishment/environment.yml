@@ -10,6 +10,8 @@ dependencies:
   - pandas
   - pyarrow
   - scikit-learn
+  - scipy
+  - pytest
   - lightgbm            # conda-forge ships OpenMP, so no brew libomp issue on Apple Silicon
   - statsforecast
   - plotly
