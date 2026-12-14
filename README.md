@@ -3,7 +3,7 @@
 **Probabilistic demand forecasting + newsvendor ordering for 8,230 grocery item-store series.**
 Snowflake · dbt · DuckDB · Python · LightGBM · Streamlit
 
-> **Live demo:** _add your Streamlit Community Cloud link here_
+> **Live demo:** [Streamlit Community Cloud link](https://m5-replenishment-druagjo5646n2hwdrtetfj.streamlit.app/)
 
 ![App screenshot](docs/img/app.png)
 
